@@ -87,6 +87,15 @@ function explicarError(codigo, mensaje) {
   return `${ayuda ? ayuda + " " : ""}[${codigo}] ${mensaje}`;
 }
 
+// Error de Puter con su código y su estado HTTP, para decidir si se cambia de cuenta.
+class ErrorPuter extends Error {
+  constructor(mensaje, codigo, estado) {
+    super(mensaje);
+    this.codigo = codigo;
+    this.estado = estado;
+  }
+}
+
 async function pedirJSON(url, opciones) {
   const resp = await fetch(url, opciones);
   const texto = await resp.text();
@@ -94,19 +103,15 @@ async function pedirJSON(url, opciones) {
   try {
     datos = JSON.parse(texto);
   } catch {
-    const error = new Error(`Puter respondió algo que no es JSON (HTTP ${resp.status}): ${texto.slice(0, 300)}`);
-    error.estado = resp.status;
-    throw error;
+    throw new ErrorPuter(`Puter respondió algo que no es JSON (HTTP ${resp.status}): ${texto.slice(0, 300)}`, "", resp.status);
   }
   if (!resp.ok || datos.success === false) {
     const info = typeof datos.error === "object" && datos.error ? datos.error : {};
     const codigo = datos.code || info.code || resp.status;
     const mensaje = datos.message || info.message || (typeof datos.error === "string" ? datos.error : texto.slice(0, 300));
-    const error = new Error(explicarError(codigo, mensaje));
-    error.codigo = codigo;
     // /drivers/call a veces responde HTTP 200 con el error dentro: el estado real va en el cuerpo.
-    error.estado = Number(info.status || datos.status) || resp.status;
-    throw error;
+    const estado = Number(info.status || datos.status) || resp.status;
+    throw new ErrorPuter(explicarError(codigo, mensaje), codigo, estado);
   }
   return datos;
 }
