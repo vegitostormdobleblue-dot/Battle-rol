@@ -29,19 +29,19 @@ const PAUSA_CORTA = 60 * 1000; // demasiadas peticiones seguidas: 1 minuto
 // Lee todos los tokens de los secretos, en orden y sin repetidos.
 function leerCuentas(env) {
   const cuentas = [];
-  const añadir = (nombre, token) => {
+  const agregar = (nombre, token) => {
     token = typeof token === "string" ? token.trim() : "";
     if (token && !cuentas.some((c) => c.token === token)) cuentas.push({ nombre, token });
   };
-  añadir("PUTER_AUTH_TOKEN", env.PUTER_AUTH_TOKEN);
+  agregar("PUTER_AUTH_TOKEN", env.PUTER_AUTH_TOKEN);
   Object.keys(env)
     .map((k) => k.match(/^PUTER_AUTH_TOKEN_(\d+)$/))
     .filter(Boolean)
     .sort((a, b) => Number(a[1]) - Number(b[1]))
-    .forEach((m) => añadir(m[0], env[m[0]]));
+    .forEach((m) => agregar(m[0], env[m[0]]));
   String(env.PUTER_AUTH_TOKENS || "")
     .split(/[\s,;]+/)
-    .forEach((t, i) => añadir(`PUTER_AUTH_TOKENS n.º ${i + 1}`, t));
+    .forEach((t, i) => agregar(`PUTER_AUTH_TOKENS n.º ${i + 1}`, t));
   return cuentas;
 }
 
@@ -193,7 +193,7 @@ async function preguntarAFable(args, env) {
   }
 
   if (aMedias) {
-    return `${aMedias}\n\n⚠️ Respuesta INCOMPLETA: la cuenta se quedó sin saldo a mitad y no queda otra cuenta con saldo.`;
+    return `${aMedias}\n\nAVISO: respuesta INCOMPLETA: la cuenta se quedó sin saldo a mitad y no queda otra cuenta con saldo.`;
   }
   throw new Error(`Ninguna cuenta de Puter pudo responder (${cuentas.length} probadas):\n- ${avisos.join("\n- ")}`);
 }
